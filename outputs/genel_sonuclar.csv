@@ -1,2 +1,2 @@
-﻿dogruluk,hata_orani,precision,recall,f1
-0.848,0.152,0.726,0.584,0.647
+﻿dogruluk,hata_orani,precision,recall,f1,model_iterasyon
+0.853,0.147,0.742,0.589,0.656,37
