@@ -1,46 +1,60 @@
-# YZ Etiği ve Önyargı Analizi
+# Yapay Zekâ Etiği ve Önyargı Analizi
 
 **Hazırlayan:** Boran Gözübüyük  
-**Ödev numarası:** 25  
-**Ders:** BTO 221 – Bulut Bilişim ve Yapay Zekâ
+**Öğrenci Numarası:** 250408095
 
-## Projenin amacı
-Bu projede Adult (Census Income) veri setiyle basit bir gelir sınıflandırma modeli eğitilir. Modelin doğruluk ve hata oranları cinsiyet ve yaş gruplarına göre karşılaştırılır. Amaç, gruplar arasında performans farkı olup olmadığını incelemektir. Bu proje gerçek bir işe alım veya kredi kararı vermek için kullanılmaz.
+## Proje Hakkında
 
-## Veri kaynağı
-- Adult / Census Income – OpenML
-- https://www.openml.org/search?type=data&status=active&id=1590
-- Veri, program ilk kez çalıştırıldığında internet üzerinden indirilir.
+Bu proje, yapay zekâ sistemlerinde ortaya çıkabilecek önyargıların ve adaletsiz sonuçların incelenmesi amacıyla hazırlanmıştır.
 
-## Kurulum
-Python 3 kurulu olmalıdır. Terminal'de proje klasörüne girdikten sonra:
+Çalışmada, bir makine öğrenmesi modeli kullanılarak gelir sınıflandırması yapılmış; modelin farklı cinsiyet ve yaş gruplarındaki performansı karşılaştırılmıştır. Böylece yapay zekâ sistemlerinin farklı demografik gruplar üzerinde aynı başarıyı gösterip göstermediği araştırılmıştır.
 
-```bash
-python3 -m pip install -r requirements.txt
-python3 main.py
-```
+Projenin temel amacı, yapay zekâda etik ilkelerin, adaletin ve kişisel verilerin korunmasının önemini uygulamalı olarak incelemektir.
 
-İlk çalıştırmada veri indirileceği için internet bağlantısı gerekir.
+## Kullanılan Teknolojiler
 
-## Oluşan çıktılar
-Program çalışınca `outputs/` klasörüne şunları kaydeder:
-- `genel_sonuclar.csv`: genel doğruluk, hata oranı, precision, recall ve F1.
-- `grup_sonuclari.csv`: cinsiyet ve yaş gruplarına göre doğruluk ve hata oranı.
-- `cinsiyet_grafigi.png`: cinsiyet gruplarının karşılaştırması.
-- `yas_grafigi.png`: yaş gruplarının karşılaştırması.
-- `kvkk_risk_tablosu.csv`: beş satırlık risk ve önlem tablosu.
+- **Python:** Projenin geliştirilmesi.
+- **Pandas:** Veri işleme ve analiz.
+- **NumPy:** Sayısal işlemler.
+- **Scikit-learn:** Makine öğrenmesi modeli ve performans ölçümleri.
+- **Matplotlib:** Grafiklerin oluşturulması.
+- **OpenML:** Veri setinin temin edilmesi.
 
-## Sonuçların değerlendirilmesi
-Programı çalıştırdıktan sonra `outputs/grup_sonuclari.csv` dosyasındaki değerler karşılaştırılmalıdır. Gruplar arasında fark görülürse bu durum olası önyargı riski olarak tartışılabilir. Tek başına doğruluk farkı ayrımcılığı kanıtlamaz; veri dağılımı ve modelin sınırlılıkları da dikkate alınmalıdır. Gerçek sonuçlar çalıştırma sonrasında rapora eklenmelidir.
+## Kullanılan Veri Seti
 
-## Sınırlılıklar
-1. Adult veri seti ABD kaynaklı ve eski bir veri setidir; Türkiye nüfusunu temsil etmez.
-2. Veri setindeki geçmiş toplumsal önyargılar modele yansımış olabilir.
-3. Sonuçlar seçilen model ve test verisiyle sınırlıdır.
-4. Doğruluk ve hata oranı adaletin tüm yönlerini tek başına ölçmez.
+Projede OpenML üzerinden alınan **Adult Income** veri seti kullanılmıştır.
 
-## KVKK notu
-Tablodaki değerlendirme eğitim amaçlıdır, hukuki görüş değildir. Bir verinin kişisel veya özel nitelikli veri sayılması yürürlükteki mevzuata ve işleme bağlamına göre değerlendirilmelidir. Veri minimizasyonu, amaçla sınırlılık, güvenlik ve insan denetimi önemlidir.
+Bu veri seti; yaş, eğitim, çalışma durumu ve cinsiyet gibi özelliklerden yararlanarak kişilerin gelir seviyesini sınıflandırmak amacıyla kullanılmaktadır.
 
-## Akış şeması
-`docs/akis_semasi.md` dosyasındadır.
+Analizde özellikle cinsiyet ve yaş gruplarına göre model performansı incelenmiştir.
+
+## Model ve Analiz Yöntemi
+
+Projede sınıflandırma amacıyla **Lojistik Regresyon (Logistic Regression)** algoritması kullanılmıştır.
+
+Modelin performansını değerlendirmek için aşağıdaki ölçütlerden yararlanılmıştır:
+
+- Accuracy (Doğruluk)
+- Error Rate (Hata Oranı)
+- Precision (Kesinlik)
+- Recall (Duyarlılık)
+- F1-Score
+
+Ayrıca modelin cinsiyet ve yaş gruplarına göre doğruluk ve hata oranları karşılaştırılmıştır.
+
+## Analiz Sonuçları
+
+İlk analiz sonucunda modelin genel doğruluk oranı yaklaşık **%84,8**, hata oranı ise **%15,2** olarak elde edilmiştir.
+
+Gruplara göre doğruluk sonuçları:
+
+| Grup | Doğruluk |
+|---|---:|
+| Kadın | %92,2 |
+| Erkek | %81,1 |
+| 18–25 yaş | %97,7 |
+| 26–35 yaş | %84,8 |
+| 36–50 yaş | %79,8 |
+| 51 yaş ve üzeri | %80,2 |
+
+Sonuçlar, modelin farklı demografik gruplarda
