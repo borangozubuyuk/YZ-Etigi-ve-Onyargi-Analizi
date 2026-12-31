@@ -1,6 +1,6 @@
 ﻿veri,nitelik,risk,onlem
 Yaş,Kişisel veri,Yaşa göre farklı sonuç üretilmesi,Gerekli değilse toplamamak; grup sonuçlarını denetlemek
 Cinsiyet,Kişisel veri,Cinsiyete bağlı ayrımcı tahmin,Adalet testi yapmak; gereksiz kullanımını önlemek
-Eğitim,Kişisel veri,Eğitim seviyesinin kişi hakkında profil çıkarmada kullanılması,Amaçla sınırlı kullanmak
+Eğitim,Kişisel veri,Eğitim seviyesine göre profil çıkarılması,Amaçla sınırlı kullanmak
 Meslek,Kişisel veri,Mesleğe göre haksız değerlendirme yapılması,Erişimi sınırlandırmak ve gerekliliği değerlendirmek
 Gelir tahmini,Kişiyle ilişkilendirildiğinde kişisel veri olabilir,Hatalı tahminin kişiyi olumsuz etkilemesi,İnsan denetimi ve itiraz imkânı sağlamak

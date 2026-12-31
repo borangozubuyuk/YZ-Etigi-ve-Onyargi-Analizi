@@ -1,7 +1,7 @@
-﻿gruplama,grup,ornek_sayisi,dogruluk,hata_orani,fpr,fnr,yanlis_pozitif_sayisi,yanlis_negatif_sayisi,gercek_negatif_sayisi,gercek_pozitif_sayisi
-Cinsiyet,Female,4024,0.923,0.077,0.022,0.512,78,232,3571,453
-Cinsiyet,Male,8187,0.818,0.182,0.091,0.393,521,970,5718,2469
+﻿gruplama,grup,ornek_sayisi,dogruluk,hata_orani,fpr,fnr,yanlis_pozitif_sayisi,yanlis_negatif_sayisi,gercek_negatif_ornek_sayisi,gercek_pozitif_ornek_sayisi
+Cinsiyet,Female,4024,0.923,0.077,0.022,0.512,77,232,3571,453
+Cinsiyet,Male,8187,0.818,0.182,0.091,0.393,523,971,5718,2469
 Yaş grubu,17-25,2421,0.986,0.014,0.006,0.656,14,21,2389,32
-Yaş grubu,26-35,3249,0.857,0.143,0.057,0.499,149,314,2620,629
-Yaş grubu,36-50,4140,0.802,0.198,0.089,0.391,235,584,2645,1495
-Yaş grubu,51+,2401,0.798,0.202,0.123,0.369,201,283,1635,766
+Yaş grubu,26-35,3249,0.856,0.144,0.058,0.504,151,317,2620,629
+Yaş grubu,36-50,4140,0.803,0.197,0.088,0.389,234,581,2645,1495
+Yaş grubu,51+,2401,0.798,0.202,0.123,0.371,201,284,1635,766

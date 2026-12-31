@@ -1,0 +1,7 @@
+﻿gruplama,metrik,en_dusuk_grup,en_dusuk_deger,en_yuksek_grup,en_yuksek_deger,gruplar_arasi_fark
+Cinsiyet,dogruluk,Male,0.818,Female,0.923,0.105
+Cinsiyet,fpr,Female,0.022,Male,0.091,0.069
+Cinsiyet,fnr,Male,0.393,Female,0.512,0.119
+Yaş grubu,dogruluk,51+,0.798,17-25,0.986,0.188
+Yaş grubu,fpr,17-25,0.006,51+,0.123,0.117
+Yaş grubu,fnr,51+,0.371,17-25,0.656,0.285

@@ -8,9 +8,11 @@ import matplotlib.pyplot as plt
 
 from sklearn.datasets import fetch_openml
 from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
@@ -21,7 +23,7 @@ from sklearn.metrics import (
 
 
 def veriyi_yukle():
-    """Adult veri setini OpenML'den indirir ve analiz için hazırlar."""
+    """Adult veri setini indirir ve temel temizliği yapar."""
 
     veri = fetch_openml(data_id=1590, as_frame=True)
     df = veri.frame.copy()
@@ -34,6 +36,7 @@ def veriyi_yukle():
     hedef = "class" if "class" in df.columns else "income"
 
     df = df.dropna(subset=[hedef]).copy()
+
     df[hedef] = (
         df[hedef]
         .astype(str)
@@ -43,19 +46,28 @@ def veriyi_yukle():
 
     y = (df[hedef] == ">50K").astype(int)
 
-    # Eksik verileri uygun yöntemle doldur.
     X = df.drop(columns=[hedef]).copy()
 
+    # '?' değerlerini eksik veri olarak işaretle.
+    # Doldurma işlemi eğitim verisinde Pipeline tarafından yapılacak.
     for sutun in X.columns:
-        X[sutun] = X[sutun].replace("?", pd.NA)
+        if (
+            X[sutun].dtype == "object"
+            or str(X[sutun].dtype) == "category"
+            or str(X[sutun].dtype).startswith("string")
+        ):
+            X[sutun] = (
+                X[sutun]
+                .astype("object")
+                .replace("?", float("nan"))
+            )
 
-        if pd.api.types.is_numeric_dtype(X[sutun]):
-            X[sutun] = X[sutun].fillna(X[sutun].median())
-        else:
-            X[sutun] = X[sutun].fillna(X[sutun].mode().iloc[0])
-
-    # Grup analizinde kullanmak için yaş ve cinsiyet bilgilerini sakla.
-    cinsiyet = X["sex"].astype("string").fillna("Bilinmiyor")
+    # Grup analizinde kullanılacak bilgileri sakla.
+    cinsiyet = (
+        X["sex"]
+        .astype("string")
+        .fillna("Bilinmiyor")
+    )
 
     yas = pd.to_numeric(X["age"], errors="coerce")
 
@@ -65,17 +77,18 @@ def veriyi_yukle():
         labels=["17-25", "26-35", "36-50", "51+"]
     ).astype("string").fillna("Bilinmiyor")
 
-    # Kategorik verileri sayısal hale getir.
-    X = pd.get_dummies(X, drop_first=True, dtype=int)
+    return (
+        X.reset_index(drop=True),
+        y.reset_index(drop=True),
+        cinsiyet.reset_index(drop=True),
+        yas_grubu.reset_index(drop=True)
+    )
 
-    return X, y, cinsiyet, yas_grubu
 
-
-def grup_sonuclarini_hesapla(y_gercek, y_tahmin, gruplar, grup_adi):
-    """
-    Her grup için doğruluk, hata oranı,
-    yanlış pozitif ve yanlış negatif oranlarını hesaplar.
-    """
+def grup_sonuclarini_hesapla(
+    y_gercek, y_tahmin, gruplar, grup_adi
+):
+    """Gruplara göre doğruluk, FPR ve FNR hesaplar."""
 
     tablo = pd.DataFrame({
         "gercek": pd.Series(y_gercek).reset_index(drop=True),
@@ -87,11 +100,6 @@ def grup_sonuclarini_hesapla(y_gercek, y_tahmin, gruplar, grup_adi):
 
     for ad, parca in tablo.groupby("grup", dropna=False):
 
-        # Karışıklık matrisi:
-        # TN: Doğru negatif
-        # FP: Yanlış pozitif
-        # FN: Yanlış negatif
-        # TP: Doğru pozitif
         tn, fp, fn, tp = confusion_matrix(
             parca["gercek"],
             parca["tahmin"],
@@ -103,11 +111,15 @@ def grup_sonuclarini_hesapla(y_gercek, y_tahmin, gruplar, grup_adi):
             parca["tahmin"]
         )
 
-        # Yanlış pozitif oranı
-        fpr = fp / (fp + tn) if (fp + tn) > 0 else float("nan")
+        fpr = (
+            fp / (fp + tn)
+            if (fp + tn) > 0 else float("nan")
+        )
 
-        # Yanlış negatif oranı
-        fnr = fn / (fn + tp) if (fn + tp) > 0 else float("nan")
+        fnr = (
+            fn / (fn + tp)
+            if (fn + tp) > 0 else float("nan")
+        )
 
         sonuc.append({
             "gruplama": grup_adi,
@@ -119,22 +131,54 @@ def grup_sonuclarini_hesapla(y_gercek, y_tahmin, gruplar, grup_adi):
             "fnr": round(fnr, 3) if pd.notna(fnr) else float("nan"),
             "yanlis_pozitif_sayisi": int(fp),
             "yanlis_negatif_sayisi": int(fn),
-            "gercek_negatif_sayisi": int(tn + fp),
-            "gercek_pozitif_sayisi": int(tp + fn)
+            "gercek_negatif_ornek_sayisi": int(tn + fp),
+            "gercek_pozitif_ornek_sayisi": int(tp + fn)
         })
 
     return sonuc
 
 
-def grafikleri_olustur(grup_df):
-    """Doğruluk ve hata oranı grafiklerini oluşturur."""
+def adalet_ozeti_olustur(grup_df):
+    """Gruplar arasındaki metrik farklarını özetler."""
 
-    grafik_bilgileri = [
+    sonuc = []
+
+    for gruplama, parca in grup_df.groupby("gruplama"):
+
+        for metrik in ["dogruluk", "fpr", "fnr"]:
+
+            degerler = parca[metrik].dropna()
+
+            if len(degerler) == 0:
+                continue
+
+            en_dusuk = degerler.idxmin()
+            en_yuksek = degerler.idxmax()
+
+            sonuc.append({
+                "gruplama": gruplama,
+                "metrik": metrik,
+                "en_dusuk_grup": parca.loc[en_dusuk, "grup"],
+                "en_dusuk_deger": round(degerler.min(), 3),
+                "en_yuksek_grup": parca.loc[en_yuksek, "grup"],
+                "en_yuksek_deger": round(degerler.max(), 3),
+                "gruplar_arasi_fark": round(
+                    degerler.max() - degerler.min(), 3
+                )
+            })
+
+    return pd.DataFrame(sonuc)
+
+
+def grafikleri_olustur(grup_df):
+    """Doğruluk ve hata oranı grafiklerini kaydeder."""
+
+    grafikler = [
         ("Cinsiyet", "cinsiyet"),
         ("Yaş grubu", "yas")
     ]
 
-    for isim, dosya_adi in grafik_bilgileri:
+    for isim, dosya in grafikler:
 
         secim = grup_df[grup_df["gruplama"] == isim]
 
@@ -146,7 +190,7 @@ def grafikleri_olustur(grup_df):
         plt.title(isim + " gruplarına göre model doğruluğu")
         plt.tight_layout()
         plt.savefig(
-            "outputs/" + dosya_adi + "_grafigi.png",
+            "outputs/" + dosya + "_grafigi.png",
             dpi=150
         )
         plt.close()
@@ -163,31 +207,73 @@ def grafikleri_olustur(grup_df):
         ax.set_ylabel("Hata oranı")
         ax.set_xlabel(isim)
         ax.set_title(isim + " gruplarına göre hata oranları")
-        ax.legend([
-            "Yanlış Pozitif Oranı (FPR)",
-            "Yanlış Negatif Oranı (FNR)"
-        ])
-
+        ax.legend(["FPR - Yanlış Pozitif", "FNR - Yanlış Negatif"])
         plt.xticks(rotation=0)
         plt.tight_layout()
         plt.savefig(
-            "outputs/" + dosya_adi + "_hata_oranlari.png",
+            "outputs/" + dosya + "_hata_oranlari.png",
             dpi=150
         )
         plt.close()
 
 
+def kvkk_tablosu_olustur():
+    """Beş satırlık KVKK risk tablosunu oluşturur."""
+
+    riskler = pd.DataFrame([
+        [
+            "Yaş",
+            "Kişisel veri",
+            "Yaşa göre farklı sonuç üretilmesi",
+            "Gerekli değilse toplamamak; grup sonuçlarını denetlemek"
+        ],
+        [
+            "Cinsiyet",
+            "Kişisel veri",
+            "Cinsiyete bağlı ayrımcı tahmin",
+            "Adalet testi yapmak; gereksiz kullanımını önlemek"
+        ],
+        [
+            "Eğitim",
+            "Kişisel veri",
+            "Eğitim seviyesine göre profil çıkarılması",
+            "Amaçla sınırlı kullanmak"
+        ],
+        [
+            "Meslek",
+            "Kişisel veri",
+            "Mesleğe göre haksız değerlendirme yapılması",
+            "Erişimi sınırlandırmak ve gerekliliği değerlendirmek"
+        ],
+        [
+            "Gelir tahmini",
+            "Kişiyle ilişkilendirildiğinde kişisel veri olabilir",
+            "Hatalı tahminin kişiyi olumsuz etkilemesi",
+            "İnsan denetimi ve itiraz imkânı sağlamak"
+        ]
+    ], columns=["veri", "nitelik", "risk", "onlem"])
+
+    riskler.to_csv(
+        "outputs/kvkk_risk_tablosu.csv",
+        index=False,
+        encoding="utf-8-sig"
+    )
+
+
 def main():
 
-    # Sonuç klasörü yoksa oluştur.
     os.makedirs("outputs", exist_ok=True)
 
-    print("Veri seti indiriliyor. İlk çalıştırmada biraz sürebilir...")
+    print("Veri seti indiriliyor...")
 
     X, y, cinsiyet, yas_grubu = veriyi_yukle()
 
-    # Eğitim ve test verilerini ayır.
-    X_train, X_test, y_train, y_test, c_train, c_test, yas_train, yas_test = train_test_split(
+    (
+        X_train, X_test,
+        y_train, y_test,
+        c_train, c_test,
+        yas_train, yas_test
+    ) = train_test_split(
         X,
         y,
         cinsiyet,
@@ -197,35 +283,51 @@ def main():
         stratify=y
     )
 
-    # Standartlaştırma ve lojistik regresyon modeli.
-    # Ölçeklendirme, özelliklerin farklı büyüklüklerinden
-    # kaynaklanan optimizasyon sorunlarını azaltmaya yardımcı olur.
-    model = make_pipeline(
-        StandardScaler(),
-        LogisticRegression(
+    # Sayısal ve kategorik sütunları ayır.
+    sayisal_sutunlar = X_train.select_dtypes(
+        include=["number"]
+    ).columns.tolist()
+
+    kategorik_sutunlar = [
+        sutun for sutun in X_train.columns
+        if sutun not in sayisal_sutunlar
+    ]
+
+    # Ön işleme adımları eğitim verisi üzerinde öğrenilir.
+    sayisal_isleme = Pipeline([
+        ("eksik_deger", SimpleImputer(strategy="median")),
+        ("olcekleme", StandardScaler())
+    ])
+
+    kategorik_isleme = Pipeline([
+        ("eksik_deger", SimpleImputer(strategy="most_frequent")),
+        ("kodlama", OneHotEncoder(handle_unknown="ignore"))
+    ])
+
+    on_isleme = ColumnTransformer([
+        ("sayisal", sayisal_isleme, sayisal_sutunlar),
+        ("kategorik", kategorik_isleme, kategorik_sutunlar)
+    ])
+
+    model = Pipeline([
+        ("on_isleme", on_isleme),
+        ("siniflandirici", LogisticRegression(
             max_iter=5000,
             solver="lbfgs"
-        )
-    )
+        ))
+    ])
 
     print("Model eğitiliyor...")
 
     model.fit(X_train, y_train)
-
     tahmin = model.predict(X_test)
 
-    # Modelin kullandığı iterasyon sayısını al.
-    lojistik_model = model.named_steps["logisticregression"]
+    lojistik_model = model.named_steps["siniflandirici"]
     iterasyon = int(lojistik_model.n_iter_[0])
 
     print("\nModel iterasyon sayısı:", iterasyon)
 
-    if iterasyon < 5000:
-        print("Model yakınsama işlemini tamamladı.")
-    else:
-        print("Model maksimum iterasyon sınırına ulaştı. Uyarıları kontrol edin.")
-
-    # Genel performans sonuçları.
+    # Genel performans
     dogruluk = accuracy_score(y_test, tahmin)
 
     genel = pd.DataFrame([{
@@ -249,7 +351,7 @@ def main():
         encoding="utf-8-sig"
     )
 
-    # Cinsiyet ve yaş gruplarına göre sonuçlar.
+    # Yaş ve cinsiyet gruplarının analizi
     gruplar = []
 
     gruplar += grup_sonuclarini_hesapla(
@@ -268,59 +370,26 @@ def main():
         encoding="utf-8-sig"
     )
 
-    # Grafik dosyalarını oluştur.
-    grafikleri_olustur(grup_df)
+    # Gruplar arasındaki farkların özeti
+    adalet_df = adalet_ozeti_olustur(grup_df)
 
-    # KVKK risk tablosu.
-    riskler = pd.DataFrame([
-        [
-            "Yaş",
-            "Kişisel veri",
-            "Yaşa göre farklı sonuç üretilmesi",
-            "Gerekli değilse toplamamak; grup sonuçlarını denetlemek"
-        ],
-        [
-            "Cinsiyet",
-            "Kişisel veri",
-            "Cinsiyete bağlı ayrımcı tahmin",
-            "Adalet testi yapmak; gereksiz kullanımını önlemek"
-        ],
-        [
-            "Eğitim",
-            "Kişisel veri",
-            "Eğitim seviyesinin kişi hakkında profil çıkarmada kullanılması",
-            "Amaçla sınırlı kullanmak"
-        ],
-        [
-            "Meslek",
-            "Kişisel veri",
-            "Mesleğe göre haksız değerlendirme yapılması",
-            "Erişimi sınırlandırmak ve gerekliliği değerlendirmek"
-        ],
-        [
-            "Gelir tahmini",
-            "Kişiyle ilişkilendirildiğinde kişisel veri olabilir",
-            "Hatalı tahminin kişiyi olumsuz etkilemesi",
-            "İnsan denetimi ve itiraz imkânı sağlamak"
-        ]
-    ], columns=["veri", "nitelik", "risk", "onlem"])
-
-    riskler.to_csv(
-        "outputs/kvkk_risk_tablosu.csv",
+    adalet_df.to_csv(
+        "outputs/adalet_ozeti.csv",
         index=False,
         encoding="utf-8-sig"
     )
 
-    # Sonuçları ekrana yazdır.
+    grafikleri_olustur(grup_df)
+    kvkk_tablosu_olustur()
+
     print("\nGENEL SONUÇ")
     print(genel.to_string(index=False))
 
     print("\nGRUP SONUÇLARI")
     print(grup_df.to_string(index=False))
 
-    print("\nFPR: Yanlış pozitif oranı")
-    print("FNR: Yanlış negatif oranı")
-    print("Oranlar 0 ile 1 arasındadır. Örneğin 0.20 = %20.")
+    print("\nADALET ÖZETİ")
+    print(adalet_df.to_string(index=False))
 
     print("\nAnaliz tamamlandı.")
     print("Sonuçlar outputs klasörüne kaydedildi.")
