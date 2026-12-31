@@ -1,158 +1,133 @@
 # Yapay Zekâ Etiği ve Önyargı Analizi
 
 **Hazırlayan:** Boran Gözübüyük  
-**Öğrenci Numarası:** 250408095
+**Öğrenci No:** 250408095
 
-## 1. Proje Hakkında
+## Proje Hakkında
 
-Bu proje, yapay zekâ sistemlerinde ortaya çıkabilecek algoritmik önyargıları ve performans farklılıklarını incelemek amacıyla hazırlanmıştır.
+Bu proje, yapay zekâ sistemlerinde ortaya çıkabilecek algoritmik önyargıları incelemek amacıyla hazırlanmıştır.
 
-Çalışmada makine öğrenmesi kullanılarak gelir sınıflandırması yapılmış, modelin farklı cinsiyet ve yaş gruplarındaki sonuçları karşılaştırılmıştır.
+OpenML Adult Income veri seti kullanılarak gelir sınıflandırması yapılmış, modelin farklı yaş ve cinsiyet gruplarındaki performansı karşılaştırılmıştır.
 
-Projenin amacı, yapay zekâ sistemlerinin yalnızca genel başarı oranlarıyla değil, farklı gruplar üzerindeki etkileriyle de değerlendirilmesi gerektiğini göstermektir.
-
-## 2. Kullanılan Teknolojiler
+## Kullanılan Teknolojiler
 
 - Python
-- Pandas
-- NumPy
+- Pandas ve NumPy
 - Matplotlib
 - Scikit-learn
 - OpenML
 
-## 3. Veri Seti
+## Veri Seti ve Model
 
-Projede OpenML üzerinden alınan **Adult Income** veri seti kullanılmıştır.
+Projede OpenML Adult Income veri setinin 1590 numaralı sürümü kullanılmıştır.
 
-Veri setinde yaş, eğitim, meslek, çalışma durumu ve cinsiyet gibi özellikler bulunmaktadır. Model, kişilerin gelir seviyesini sınıflandırmak amacıyla eğitilmiştir.
+Sınıflandırma algoritması olarak Lojistik Regresyon tercih edilmiştir. Veri seti %75 eğitim ve %25 test olarak ayrılmıştır.
 
-Hedef değişken, 50.000 doların üzerindeki gelir seviyesidir.
+Ön işleme sürecinde:
+- Sayısal eksik değerler medyan ile doldurulmuştur.
+- Sayısal özellikler StandardScaler ile ölçeklendirilmiştir.
+- Kategorik eksik değerler en sık görülen değerle doldurulmuştur.
+- Kategorik özellikler OneHotEncoder ile dönüştürülmüştür.
 
-## 4. Model ve Yöntem
+Ön işleme adımları Pipeline içerisinde gerçekleştirilerek test verisinden bilgi sızması önlenmiştir.
 
-Sınıflandırma algoritması olarak **Lojistik Regresyon (Logistic Regression)** tercih edilmiştir.
-
-Veriler eğitim ve test kümelerine ayrılmıştır. Sayısal özelliklerin farklı ölçeklerinden kaynaklanabilecek sorunları azaltmak amacıyla StandardScaler kullanılmıştır.
-
-Model, Scikit-learn Pipeline yapısı içerisinde eğitilmiştir.
-
-Performans değerlendirmesinde şu ölçütlerden yararlanılmıştır:
-
-- Accuracy: Doğruluk oranı
-- Error Rate: Hata oranı
-- Precision: Kesinlik
-- Recall: Duyarlılık
-- F1-Score
-- FPR: Yanlış pozitif oranı
-- FNR: Yanlış negatif oranı
-
-## 5. Genel Model Sonuçları
+## Genel Model Sonuçları
 
 Son çalıştırmada elde edilen sonuçlar:
 
 | Ölçüt | Sonuç |
 |---|---:|
-| Doğruluk | %85,3 |
-| Hata oranı | %14,7 |
-| Precision | %74,2 |
-| Recall | %58,9 |
+| Doğruluk | %85,2 |
+| Hata oranı | %14,8 |
+| Precision | %74,1 |
+| Recall | %58,8 |
 | F1-Score | %65,6 |
+| Yakınsama iterasyonu | 74 |
 
-Model, ölçeklendirme sonrasında 37 iterasyonda yakınsama işlemini tamamlamıştır.
-
-## 6. Cinsiyete Göre Analiz
+## Cinsiyete Göre Analiz
 
 | Grup | Doğruluk | FPR | FNR |
 |---|---:|---:|---:|
 | Kadın | %92,3 | %2,2 | %51,2 |
 | Erkek | %81,8 | %9,1 | %39,3 |
 
-Sonuçlar, modelin kadın ve erkek gruplarında farklı hata oranları ürettiğini göstermektedir.
-
-## 7. Yaş Gruplarına Göre Analiz
+## Yaş Gruplarına Göre Analiz
 
 | Yaş grubu | Doğruluk | FPR | FNR |
 |---|---:|---:|---:|
 | 17–25 | %98,6 | %0,6 | %65,6 |
-| 26–35 | %85,7 | %5,7 | %49,9 |
-| 36–50 | %80,2 | %8,9 | %39,1 |
-| 51+ | %79,8 | %12,3 | %36,9 |
+| 26–35 | %85,6 | %5,8 | %50,4 |
+| 36–50 | %80,3 | %8,8 | %38,9 |
+| 51+ | %79,8 | %12,3 | %37,1 |
 
-Özellikle genç yaş grubunda yanlış negatif oranı yüksektir. Ancak bu grupta gerçek yüksek gelir örneği yalnızca 32 olduğundan sonuç dikkatli yorumlanmalıdır.
+17–25 yaş grubunda gerçek pozitif örnek sayısı 32 olduğundan hata oranları dikkatli yorumlanmalıdır.
 
-## 8. Adalet Analizi
+## Adalet Analizi
 
-Yanlış pozitif oranı (FPR), gerçekte negatif olan örneklerin ne kadarının yanlışlıkla pozitif tahmin edildiğini gösterir.
+- **FPR:** Gerçekte negatif olan örneklerin yanlışlıkla pozitif tahmin edilme oranı.
+- **FNR:** Gerçekte pozitif olan örneklerin yanlışlıkla negatif tahmin edilme oranı.
 
-Yanlış negatif oranı (FNR), gerçekte pozitif olan örneklerin ne kadarının yanlışlıkla negatif tahmin edildiğini gösterir.
+Sonuçlar, modelin farklı demografik gruplarda farklı hata oranları ürettiğini göstermektedir. Bu farklılıklar tek başına kasıtlı ayrımcılık kanıtı değildir.
 
-Bu ölçütler sayesinde modelin farklı gruplarda hangi tür hataları daha sık yaptığı incelenmiştir.
+## KVKK ve Etik Değerlendirme
 
-Grup sonuçlarındaki farklılıklar tek başına kasıtlı ayrımcılık kanıtı değildir. Veri setinin yapısı, örnek sayıları ve diğer adalet ölçütleri de değerlendirilmelidir.
+Projede kişisel verilerin korunması, veri güvenliği, veri minimizasyonu ve algoritmik önyargı konuları değerlendirilmiştir.
 
-## 9. KVKK ve Etik Değerlendirme
+Gerçek uygulamalarda 6698 sayılı KVKK ve ilgili mevzuata uygun hareket edilmelidir.
 
-Projede kişisel verilerin korunması, veri güvenliği, gizlilik ve algoritmik önyargı konuları ele alınmıştır.
-
-Gerçek uygulamalarda kişisel verilerin işlenmesi sırasında 6698 sayılı Kişisel Verilerin Korunması Kanunu ve ilgili etik ilkeler dikkate alınmalıdır.
-
-Özellikle kişisel verilerin amaçla sınırlı kullanılması, veri güvenliği ve otomatik kararların insan denetimine açık olması önemlidir.
-
-## 10. Projeyi Çalıştırma
-
-Öncelikle proje klasörüne girin:
-
-```bash
-cd Boran_25_YZ_Etigi
-```
+## Projeyi Çalıştırma
 
 Gerekli kütüphaneleri yükleyin:
 
-```bash
-pip install -r requirements.txt
-```
+    pip install -r requirements.txt
 
 Projeyi çalıştırın:
 
-```bash
-python3 main.py
-```
+    python3 main.py
+
+Otomatik testleri çalıştırın:
+
+    python3 -m unittest discover -s tests -v
 
 Analiz sonuçları ve grafikler `outputs/` klasörüne kaydedilir.
 
-## 11. Proje Dosya Yapısı
+## Proje Dosya Yapısı
 
-```text
-Boran_25_YZ_Etigi/
-│
-├── main.py
-├── README.md
-├── NOTLAR.md
-├── requirements.txt
-├── .gitignore
-│
-├── docs/
-│   └── akis_semasi.md
-│
-└── outputs/
-    ├── README.txt
-    ├── genel_sonuclar.csv
-    ├── grup_sonuclari.csv
-    ├── kvkk_risk_tablosu.csv
-    ├── cinsiyet_grafigi.png
-    ├── yas_grafigi.png
-    ├── cinsiyet_hata_oranlari.png
-    └── yas_hata_oranlari.png
-```
+    Boran_25_YZ_Etigi/
+    ├── main.py
+    ├── README.md
+    ├── NOTLAR.md
+    ├── requirements.txt
+    ├── .gitignore
+    ├── docs/
+    │   └── akis_semasi.md
+    ├── tests/
+    │   └── test_metrics.py
+    └── outputs/
+        ├── genel_sonuclar.csv
+        ├── grup_sonuclari.csv
+        ├── adalet_ozeti.csv
+        ├── kvkk_risk_tablosu.csv
+        ├── cinsiyet_grafigi.png
+        ├── yas_grafigi.png
+        ├── cinsiyet_hata_oranlari.png
+        └── yas_hata_oranlari.png
 
-## 12. Sonuç
+## Yapay Zekâ Kullanım Beyanı
 
-Bu çalışma, makine öğrenmesi sistemlerinin genel doğruluk oranlarının yanında farklı demografik gruplarda ortaya çıkardığı hata türlerinin de incelenmesi gerektiğini göstermektedir.
+Projenin geliştirilmesinde ChatGPT'den kod düzenleme, hata ayıklama, analiz yöntemlerini geliştirme ve dokümantasyon hazırlama konularında destek alınmıştır. Kodlar çalıştırılarak sonuçlar kontrol edilmiştir.
 
-Yapay zekâ sistemlerinin geliştirilmesinde adalet, şeffaflık, veri güvenliği ve kişisel verilerin korunması önemli konulardır.
+## Kaynaklar
 
----
+- OpenML Adult Income: https://www.openml.org/d/1590
+- UCI Adult Dataset: https://archive.ics.uci.edu/dataset/2/adult
+- Scikit-learn: https://scikit-learn.org/
+- Pandas: https://pandas.pydata.org/docs/
+- KVKK: https://www.kvkk.gov.tr/
+
+## Sonuç
+
+Bu çalışma, makine öğrenmesi modellerinin yalnızca genel doğruluk oranıyla değil, farklı demografik gruplarda ortaya çıkardığı hata türleriyle de değerlendirilmesi gerektiğini göstermektedir.
 
 **Geliştiren:** Boran Gözübüyük  
-**Öğrenci No:** 250408095  
-**Proje:** Yapay Zekâ Etiği ve Önyargı Analizi
+**Öğrenci No:** 250408095

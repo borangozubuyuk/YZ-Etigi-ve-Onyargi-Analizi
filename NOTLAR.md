@@ -6,91 +6,68 @@
 
 ## 1. Projenin Amacı
 
-Bu projede yapay zekâ sistemlerinde ortaya çıkabilecek algoritmik önyargıları incelemek amacıyla Adult Income veri seti üzerinde gelir sınıflandırması yapılmıştır.
+Adult Income veri seti kullanılarak gelir sınıflandırması yapılmış ve modelin yaş ile cinsiyet gruplarındaki performansı incelenmiştir.
 
-Modelin cinsiyet ve yaş gruplarındaki performans farklılıkları araştırılmıştır.
+## 2. Veri Hazırlama
 
-## 2. Kullanılan Yöntem
+- OpenML üzerinden veri seti alınmıştır.
+- Eksik değerler belirlenmiştir.
+- Yaş ve cinsiyet bilgileri grup analizi için saklanmıştır.
+- Veri eğitim ve test kümelerine ayrılmıştır.
 
-- OpenML üzerinden Adult Income veri seti alınmıştır.
-- Eksik veriler uygun doldurma yöntemleriyle işlenmiştir.
-- Kategorik veriler sayısal değerlere dönüştürülmüştür.
-- Eğitim ve test kümeleri oluşturulmuştur.
-- Lojistik Regresyon algoritması kullanılmıştır.
-- StandardScaler ile özellik ölçeklendirmesi yapılmıştır.
-- Model Scikit-learn Pipeline yapısı ile eğitilmiştir.
+## 3. Model Geliştirme
 
-## 3. Model İyileştirmesi
+Lojistik Regresyon algoritması kullanılmıştır.
 
-İlk model denemelerinde yakınsama uyarısıyla karşılaşılmıştır.
+Eksik değer doldurma, ölçeklendirme ve kategorik veri dönüştürme işlemleri Pipeline yapısına alınmıştır. Böylece ön işleme adımları yalnızca eğitim verisi üzerinden öğrenilmektedir.
 
-Bu sorunu azaltmak amacıyla sayısal ölçeklendirme uygulanmış ve model Pipeline yapısına alınmıştır.
+Son çalıştırmada model 74 iterasyonda yakınsamıştır.
 
-Son çalıştırmada model 37 iterasyonda yakınsama işlemini tamamlamıştır. Böylece önceki yakınsama uyarısı giderilmiştir.
+## 4. Performans Ölçütleri
 
-## 4. Adalet Analizi
+- Accuracy
+- Error Rate
+- Precision
+- Recall
+- F1-Score
+- FPR
+- FNR
 
-İlk aşamada gruplara göre yalnızca doğruluk ve hata oranları incelenmiştir.
+## 5. Sonuçlar
 
-Analiz daha sonra genişletilerek aşağıdaki ölçütler eklenmiştir:
-
-- Yanlış Pozitif Oranı (FPR)
-- Yanlış Negatif Oranı (FNR)
-- Yanlış pozitif sayısı
-- Yanlış negatif sayısı
-- Gerçek negatif ve gerçek pozitif örneklerin toplamları
-
-Bu ölçütler cinsiyet ve yaş grupları için ayrı ayrı hesaplanmıştır.
-
-## 5. Güncel Genel Sonuçlar
-
-Son çalıştırmada:
-
-- Doğruluk: %85,3
-- Hata oranı: %14,7
-- Precision: %74,2
-- Recall: %58,9
+- Doğruluk: %85,2
+- Hata oranı: %14,8
+- Precision: %74,1
+- Recall: %58,8
 - F1-Score: %65,6
-- Yakınsama iterasyonu: 37
+- Model iterasyonu: 74
 
-## 6. Dikkat Çeken Bulgular
+## 6. Adalet Analizi
 
-Cinsiyet gruplarında kadınların yanlış pozitif oranı %2,2, erkeklerin ise %9,1 olarak hesaplanmıştır.
+Kadın ve erkek gruplarında farklı FPR ve FNR oranları gözlemlenmiştir.
 
-Yanlış negatif oranı kadınlarda %51,2, erkeklerde %39,3'tür.
+Yaş grupları arasında da farklı hata oranları belirlenmiştir. 17–25 yaş grubunda gerçek pozitif örnek sayısı 32 olduğundan bu grubun sonuçları dikkatli yorumlanmalıdır.
 
-Yaş gruplarında 51 yaş ve üzeri grubun yanlış pozitif oranı %12,3 ile en yüksek değerdedir.
+## 7. Otomatik Testler
 
-17–25 yaş grubunun yanlış negatif oranı %65,6'dır. Ancak bu gruptaki gerçek pozitif örnek sayısının 32 olması nedeniyle bu oran dikkatli yorumlanmalıdır.
+`tests/test_metrics.py` dosyasında üç test bulunmaktadır:
 
-Bu sonuçlar gruplar arasında farklı hata dağılımları bulunduğunu göstermektedir. Tek başına bu farklılıklar ayrımcılığı kanıtlamaz.
+- Grup sayısının kontrolü.
+- FPR, FNR ve doğruluk hesaplamalarının kontrolü.
+- Adalet özetinin kontrolü.
 
-## 7. KVKK ve Etik Konular
+Son test çalıştırmasında üç test de başarılı olmuştur.
 
-Projede yaş, cinsiyet, eğitim ve meslek gibi verilerin kullanımı değerlendirilmiştir.
+## 8. KVKK ve Etik Konular
 
-Kişisel verilerin korunması, veri minimizasyonu, erişim kontrolü, algoritmik önyargı ve insan denetimi konuları dikkate alınmıştır.
+Kişisel verilerin korunması, veri minimizasyonu, veri güvenliği ve algoritmik önyargı riskleri değerlendirilmiştir.
 
-Gerçek uygulamalarda 6698 sayılı KVKK ve ilgili mevzuata uygun hareket edilmelidir.
+## 9. Proje Sınırlılıkları
 
-## 8. Geliştirilen Dosyalar
-
-Analiz sonuçları `outputs/` klasörüne kaydedilmektedir:
-
-- `genel_sonuclar.csv`
-- `grup_sonuclari.csv`
-- `kvkk_risk_tablosu.csv`
-- `cinsiyet_grafigi.png`
-- `yas_grafigi.png`
-- `cinsiyet_hata_oranlari.png`
-- `yas_hata_oranlari.png`
-
-## 9. Gelecekte Geliştirilebilecek Alanlar
-
-- Farklı makine öğrenmesi algoritmalarının karşılaştırılması.
-- Demografik gruplara göre ek adalet ölçütlerinin hesaplanması.
-- Veri setindeki olası önyargıların daha ayrıntılı incelenmesi.
-- Model sonuçlarının farklı test senaryolarında değerlendirilmesi.
+- Veri seti ABD'ye ait tarihsel verilerden oluşmaktadır.
+- Sonuçlar günümüz Türkiye nüfusuna doğrudan genellenemez.
+- Grup performans farkları tek başına ayrımcılık kanıtı değildir.
+- Bazı gruplardaki örnek sayısı düşüktür.
 
 ---
 
